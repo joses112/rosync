@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoRift</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #06060f;
+            --purple-deep: #2d1b69;
+            --purple-mid: #5b2d8e;
+            --purple-bright: #7c3aed;
+            --purple-glow: #a78bfa;
+            --blue-deep: #1a3a5c;
+            --blue-mid: #2563eb;
+            --blue-bright: #3b82f6;
+            --blue-soft: #60a5fa;
+            --surface: rgba(255, 255, 255, 0.03);
+            --surface-elevated: rgba(255, 255, 255, 0.05);
+            --surface-hover: rgba(255, 255, 255, 0.08);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-mid: rgba(255, 255, 255, 0.10);
+            --border-hover: rgba(255, 255, 255, 0.18);
+            --border-glow: rgba(167, 139, 250, 0.25);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --text-soft: #b0b8c4;
+            --shadow-lg: 0 25px 60px rgba(0, 0, 0, 0.5);
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.35);
+            --shadow-glow: 0 0 60px rgba(124, 58, 237, 0.15);
+            --radius-sm: 12px;
+            --radius-md: 18px;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --radius-full: 9999px;
+            --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-smooth: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-spring: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            letter-spacing: -0.01em;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.025;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 64px 64px;
+            mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 70%);
+        }
+
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(130px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.4;
+            animation: orbDrift 16s ease-in-out infinite alternate;
+            will-change: transform;
+        }
+        .ambient-orb.orb-purple {
+            width: 540px;
+            height: 540px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.55) 0%, transparent 70%);
+            top: -18%;
+            left: -12%;
+            animation-delay: 0s;
+        }
+        .ambient-orb.orb-blue {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(37, 99, 235, 0.5) 0%, transparent 70%);
+            bottom: -20%;
+            right: -14%;
+            animation-delay: -6s;
+            animation-duration: 18s;
+        }
+        .ambient-orb.orb-indigo {
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.35) 0%, transparent 70%);
+            top: 55%;
+            left: 48%;
+            transform: translate(-50%, -50%);
+            animation-delay: -10s;
+            animation-duration: 20s;
+        }
+
+        @keyframes orbDrift {
+            0% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(40px, -30px) scale(1.1); }
+            50% { transform: translate(-25px, 28px) scale(0.92); }
+            75% { transform: translate(-40px, -18px) scale(1.06); }
+            100% { transform: translate(20px, 35px) scale(0.97); }
+        }
+
+        .main-wrapper {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1100px;
+            padding: 0 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            position: sticky;
+            top: 18px;
+            z-index: 100;
+            width: 100%;
+            max-width: 680px;
+            margin: 1.4rem auto 0;
+            display: flex;
+            justify-content: center;
+        }
+        .nav-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--surface-elevated);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-full);
+            padding: 5px 7px;
+            box-shadow: 0 4px 28px rgba(0,0,0,0.4), 0 0 0 0.5px rgba(255,255,255,0.04) inset;
+            transition: all var(--transition-smooth);
+        }
+        .nav-pill:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 8px 36px rgba(99,102,241,0.18), 0 0 0 0.5px rgba(255,255,255,0.06) inset;
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px 5px 7px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: -0.02em;
+            border-radius: var(--radius-full);
+            transition: opacity var(--transition-fast);
+        }
+        .nav-logo:hover {
+            opacity: 0.8;
+            background: var(--surface-hover);
+        }
+        .nav-logo svg {
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1px;
+            list-style: none;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-soft);
+            font-weight: 500;
+            font-size: 0.88rem;
+            padding: 8px 15px;
+            border-radius: var(--radius-full);
+            transition: all var(--transition-fast);
+            white-space: nowrap;
+        }
+        .nav-links a:hover {
+            color: var(--text-primary);
+            background: var(--surface-hover);
+        }
+        .nav-cta {
+            background: linear-gradient(135deg, var(--purple-bright), var(--blue-mid)) !important;
+            color: #fff !important;
+            font-weight: 600 !important;
+            padding: 8px 17px !important;
+            border-radius: var(--radius-full) !important;
+            box-shadow: 0 4px 16px rgba(124,58,237,0.3);
+            transition: all var(--transition-smooth) !important;
+            letter-spacing: -0.01em !important;
+        }
+        .nav-cta:hover {
+            box-shadow: 0 8px 28px rgba(124,58,237,0.5) !important;
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6) !important;
+            color: #fff !important;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 5rem 0 3.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.3rem;
+            position: relative;
+            z-index: 3;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-full);
+            padding: 6px 18px;
+            font-size: 0.82rem;
+            color: var(--text-soft);
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: all var(--transition-smooth);
+            cursor: default;
+        }
+        .hero-badge:hover {
+            border-color: var(--border-glow);
+            box-shadow: 0 0 24px rgba(167,139,250,0.12);
+        }
+        .hero-badge .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55eaa, 0 0 16px #22c55e44;
+            animation: pulse-dot 2.2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { box-shadow: 0 0 6px #22c55e99, 0 0 14px #22c55e33; }
+            50% { box-shadow: 0 0 14px #22c55ecc, 0 0 24px #22c55e55; }
+        }
+        .hero h1 {
+            font-size: clamp(3rem, 6.5vw, 4.6rem);
+            font-weight: 800;
+            line-height: 1.06;
+            letter-spacing: -0.04em;
+            max-width: 700px;
+            background: linear-gradient(170deg, #f8fafc 0%, #d8b4fe 28%, #93c5fd 55%, #e9d5ff 78%, #f1f5f9 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 30px rgba(167,139,250,0.2));
+        }
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text-soft);
+            max-width: 520px;
+            line-height: 1.65;
+            font-weight: 400;
+            letter-spacing: -0.005em;
+        }
+        .hero-buttons {
+            display: flex;
+            gap: 0.9rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 0.6rem;
+        }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.98rem;
+            padding: 14px 28px;
+            border-radius: var(--radius-full);
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 6px 22px rgba(124,58,237,0.35), 0 0 0 0.5px rgba(255,255,255,0.1) inset;
+            transition: all var(--transition-smooth);
+            font-family: 'DM Sans', sans-serif;
+            letter-spacing: -0.01em;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent 60%);
+            border-radius: inherit;
+            pointer-events: none;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 10px 34px rgba(124,58,237,0.5), 0 0 0 0.5px rgba(255,255,255,0.15) inset;
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+        }
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface-elevated);
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 0.98rem;
+            padding: 14px 28px;
+            border-radius: var(--radius-full);
+            text-decoration: none;
+            border: 1px solid var(--border-mid);
+            cursor: pointer;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: all var(--transition-smooth);
+            font-family: 'DM Sans', sans-serif;
+            letter-spacing: -0.01em;
+        }
+        .btn-outline:hover {
+            border-color: var(--border-hover);
+            background: var(--surface-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(255,255,255,0.05) inset;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 1.1rem;
+            width: 100%;
+            padding: 2rem 0 4.5rem;
+            position: relative;
+            z-index: 3;
+        }
+        .feature-card {
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.8rem 1.5rem;
+            transition: all var(--transition-smooth);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            position: relative;
+            overflow: hidden;
+            cursor: default;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(145deg, rgba(124,58,237,0.06), rgba(37,99,235,0.04), transparent 60%);
+            opacity: 0;
+            transition: opacity var(--transition-smooth);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .feature-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 20%, rgba(167,139,250,0.08) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity var(--transition-smooth);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .feature-card:hover::before { opacity: 1; }
+        .feature-card:hover::after { opacity: 1; }
+        .feature-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-card), 0 0 50px rgba(99,102,241,0.08);
+        }
+        .feature-card > * { position: relative; z-index: 1; }
+        .feature-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(124,58,237,0.18), rgba(37,99,235,0.14));
+            flex-shrink: 0;
+            transition: all var(--transition-smooth);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .feature-card:hover .feature-icon {
+            background: linear-gradient(135deg, rgba(124,58,237,0.28), rgba(37,99,235,0.22));
+            box-shadow: 0 0 20px rgba(124,58,237,0.15);
+        }
+        .feature-icon svg {
+            width: 22px;
+            height: 22px;
+            transition: transform var(--transition-spring);
+        }
+        .feature-card:hover .feature-icon svg { transform: scale(1.08); }
+        .feature-card h3 {
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: -0.015em;
+            color: var(--text-primary);
+        }
+        .feature-card p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.55;
+            font-weight: 400;
+        }
+
+        .footer {
+            width: 100%;
+            text-align: center;
+            padding: 2.2rem 0;
+            border-top: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            position: relative;
+            z-index: 3;
+            margin-top: auto;
+            letter-spacing: 0.01em;
+        }
+        .footer a {
+            color: var(--blue-soft);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color var(--transition-fast);
+        }
+        .footer a:hover { color: var(--purple-glow); }
+
+        @media (max-width: 768px) {
+            .nav-pill { gap: 0; padding: 4px 5px; }
+            .nav-logo { padding: 4px 8px 4px 4px; font-size: 0.85rem; }
+            .nav-logo svg { width: 20px; height: 20px; }
+            .nav-links a { padding: 7px 9px; font-size: 0.74rem; }
+            .nav-cta { padding: 7px 12px !important; font-size: 0.74rem !important; }
+            .hero { padding: 3.5rem 0 2.5rem; }
+            .hero h1 { font-size: 2.4rem; }
+            .hero p { font-size: 0.95rem; }
+            .features-grid { grid-template-columns: 1fr; gap: 0.9rem; }
+            .btn-primary, .btn-outline { padding: 12px 22px; font-size: 0.88rem; }
+        }
+        @media (max-width: 480px) {
+            .nav-links a { padding: 6px 7px; font-size: 0.68rem; }
+            .nav-cta { padding: 6px 9px !important; font-size: 0.68rem !important; }
+            .hero h1 { font-size: 1.9rem; }
+            .hero p { font-size: 0.85rem; }
+            .features-grid { padding: 1.5rem 0 3rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-orb orb-purple"></div>
+    <div class="ambient-orb orb-blue"></div>
+    <div class="ambient-orb orb-indigo"></div>
+    <canvas id="particleCanvas"></canvas>
+
+    <div class="main-wrapper">
+        <header class="header">
+            <nav class="nav-pill">
+                <a href="#" class="nav-logo">
+                    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#logoGrad)" />
+                        <defs>
+                            <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40">
+                                <stop offset="0%" stop-color="#7c3aed" />
+                                <stop offset="100%" stop-color="#2563eb" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M12 26V14l8 6-8 6z" fill="#fff" />
+                        <path d="M20 20l8-6v12l-8-6z" fill="#fff" fill-opacity="0.7" />
+                    </svg>
+                    RoRift
+                </a>
+                <ul class="nav-links">
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#features" class="nav-cta">Install Free</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <div class="hero-badge">
+                <span class="dot"></span> v2.4 — Optimized for Roblox
+            </div>
+            <h1>Find the best<br>Roblox servers</h1>
+            <p>RoRift scans thousands of Roblox servers to find the lowest ping and highest FPS for your location. Stop guessing, start playing.</p>
+            <div class="hero-buttons">
+                <a href="#" class="btn-primary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="8 12 12 16 16 12"/>
+                        <line x1="12" y1="8" x2="12" y2="16"/>
+                    </svg>
+                    Add to Chrome
+                </a>
+                <a href="#features" class="btn-outline">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="16" x2="12" y2="12"/>
+                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                    How It Works
+                </a>
+            </div>
+        </section>
+
+        <div class="features-grid" id="features">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                    </svg>
+                </div>
+                <h3>Real‑time Ping Scanner</h3>
+                <p>Instantly measures latency to every Roblox server region. See exactly which server gives you the lowest ping before you join.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                        <line x1="8" y1="21" x2="16" y2="21"/>
+                        <line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                </div>
+                <h3>FPS Performance Predictor</h3>
+                <p>Analyzes server load and game complexity to predict your expected FPS. Avoid laggy experiences before you even load in.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e9d5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
+                <h3>Smart Server Filters</h3>
+                <p>Filter by region, player count, game mode, and minimum FPS. Only see servers that match your playstyle.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <h3>One‑Click Join</h3>
+                <p>Jump straight into the best server with a single click. No more copying IDs or scrolling through endless lists.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c7d2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+                <h3>Privacy First</h3>
+                <p>No account required, no data collected. Your Roblox credentials are never touched — just pure server data.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ddd6fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <h3>Always Up‑to‑Date</h3>
+                <p>Server lists refresh automatically. You'll always see the latest available worlds, including brand‑new experiences.</p>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>&copy; 2026 <strong>RoRift</strong>. Built for the Roblox community. &nbsp;|&nbsp;
+                <a href="#">Privacy</a> &nbsp;·&nbsp; <a href="#">Terms</a> &nbsp;·&nbsp; <a href="#">GitHub</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('particleCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            const dots = [];
+            const DOT_COUNT = 100;
+            const CONNECTION_DIST = 95;
+            const MOUSE_INFLUENCE_RADIUS = 150;
+            const MOUSE_REPEL_STRENGTH = 2.4;
+            const mouse = { x: -9999, y: -9999, isOnScreen: false };
+
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            for (let i = 0; i < DOT_COUNT; i++) {
+                dots.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.45,
+                    vy: (Math.random() - 0.5) * 0.45,
+                    radius: Math.random() * 2.2 + 1.6,
+                    opacity: Math.random() * 0.35 + 0.45,
+                });
+            }
+
+            document.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+                mouse.isOnScreen = true;
+            });
+            document.addEventListener('mouseleave', () => { mouse.isOnScreen = false; });
+            document.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    mouse.x = e.touches[0].clientX;
+                    mouse.y = e.touches[0].clientY;
+                    mouse.isOnScreen = true;
+                }
+            }, { passive: true });
+            document.addEventListener('touchend', () => { mouse.isOnScreen = false; });
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < dots.length; i++) {
+                    const d = dots[i];
+                    d.vx += (Math.random() - 0.5) * 0.03;
+                    d.vy += (Math.random() - 0.5) * 0.03;
+                    d.vx *= 0.9985;
+                    d.vy *= 0.9985;
+                    const speed = Math.sqrt(d.vx * d.vx + d.vy * d.vy);
+                    if (speed > 1.1) {
+                        d.vx = (d.vx / speed) * 1.1;
+                        d.vy = (d.vy / speed) * 1.1;
+                    }
+                    if (mouse.isOnScreen) {
+                        const dx = d.x - mouse.x;
+                        const dy = d.y - mouse.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < MOUSE_INFLUENCE_RADIUS && dist > 0.01) {
+                            const force = (MOUSE_INFLUENCE_RADIUS - dist) / MOUSE_INFLUENCE_RADIUS;
+                            const angle = Math.atan2(dy, dx);
+                            d.vx += Math.cos(angle) * force * MOUSE_REPEL_STRENGTH * 0.12;
+                            d.vy += Math.sin(angle) * force * MOUSE_REPEL_STRENGTH * 0.12;
+                        }
+                    }
+                    d.x += d.vx;
+                    d.y += d.vy;
+                    if (d.x < -30) d.x = width + 30;
+                    if (d.x > width + 30) d.x = -30;
+                    if (d.y < -30) d.y = height + 30;
+                    if (d.y > height + 30) d.y = -30;
+
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(220,215,240,${d.opacity})`;
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(d.x - d.radius * 0.25, d.y - d.radius * 0.25, d.radius * 0.35, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255,255,255,${d.opacity * 0.5})`;
+                    ctx.fill();
+                }
+                for (let i = 0; i < dots.length; i++) {
+                    for (let j = i + 1; j < dots.length; j++) {
+                        const dx = dots[i].x - dots[j].x;
+                        const dy = dots[i].y - dots[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < CONNECTION_DIST) {
+                            ctx.beginPath();
+                            ctx.moveTo(dots[i].x, dots[i].y);
+                            ctx.lineTo(dots[j].x, dots[j].y);
+                            ctx.strokeStyle = `rgba(180,170,210,${(1 - dist / CONNECTION_DIST) * 0.1})`;
+                            ctx.lineWidth = 0.4;
+                            ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animate);
+            }
+            animate();
+        })();
+    </script>
+</body>
+</html>
